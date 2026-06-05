@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A Magical Story</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0a1a;
+            --primary-btn: rgba(255, 255, 255, 0.1);
+            --primary-btn-hover: rgba(255, 255, 255, 0.3);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            touch-action: manipulation; /* allow basic touch but handle manual taps */
+        }
+
+        /* Container for scenes */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Scene styling */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1.5s ease-in-out, visibility 1.5s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            cursor: pointer; /* Suggests interactivity */
+        }
+
+        .scene.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 2;
+        }
+
+        /* Prevent default cursor for scenes without tap advancement */
+        #scene3, #scene0 {
+            cursor: default;
+        }
+
+        /* Tight wrapper around the image to perfectly align clickable areas */
+        .image-wrapper {
+            position: relative;
+            display: inline-block;
+            max-width: 100vw;
+            max-height: 100vh;
+        }
+
+        .image-wrapper img {
+            max-width: 100vw;
+            max-height: 100vh;
+            width: auto;
+            height: auto;
+            display: block;
+            transition: transform 1.5s ease-in-out, filter 1.5s ease-in-out, opacity 1.5s;
+            object-fit: contain;
+        }
+
+        /* Floating Animation */
+        .floating .image-wrapper {
+            animation: float 6s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        @keyframes float {
+            0% { transform: scale(1.02) translateY(0px); }
+            50% { transform: scale(1.02) translateY(-10px); }
+            100% { transform: scale(1.02) translateY(0px); }
+        }
+
+        /* Buttons & Overlays */
+        .controls-overlay {
+            position: absolute;
+            bottom: 10%;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        button {
+            background: var(--primary-btn);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 35px;
+            font-size: 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent; 
+            position: relative;
+            z-index: 20; /* Ensure button clicks register over scene clicks */
+        }
+
+        button:hover, button:active {
+            background: var(--primary-btn-hover);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Full Screen Background Image for Scene 0 */
+        .bg-full {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            z-index: 1;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 60px;
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            max-width: 80%;
+            width: 400px;
+            z-index: 10;
+        }
+
+        .glass-card h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            animation: pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+            50% { transform: scale(1.02); text-shadow: 0 0 20px rgba(255,255,255,0.8); }
+            100% { transform: scale(1); text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        }
+
+        /* Scene 2.1 Sinhala Glowing Text */
+        #sinhalaText {
+            font-size: 28px;
+            color: #ffffff;
+            text-shadow: 0 0 10px #7fd3ff, 0 0 20px #4aa3ff;
+            letter-spacing: 2px;
+            text-align: center;
+            animation: glowPulse 2s infinite;
+        }
+
+        @keyframes glowPulse {
+            0% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); }
+            100% { opacity: 0.7; transform: scale(1); }
+        }
+        
+        .tap-indicator {
+            position: absolute;
+            bottom: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.6);
+            animation: blink 2s infinite;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* Scene 4A Specific */
+        .letter-clickable-area {
+            position: absolute;
+            top: 75%; /* Moved further down */
+            left: 60%; /* Moved east (right) */
+            transform: translate(-50%, -50%);
+            width: 15%; 
+            min-width: 50px;
+            max-width: 90px;
+            aspect-ratio: 1 / 1; 
+            z-index: 5;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .pulse-ring {
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes ping {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        .zoom-in-active img {
+            transform: scale(3);
+            filter: brightness(2) blur(2px);
+            opacity: 0;
+        }
+        
+        .zoom-in-active .pulse-ring {
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        /* Scene 4B Specific */
+        #scene4b {
+            justify-content: center;
+            background-color: #110000;
+        }
+
+        .rejection-text {
+            position: absolute;
+            top: 15%;
+            width: 100%;
+            font-size: 3.5rem;
+            color: #ff4444;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            font-weight: 500;
+            text-align: center;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 10;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .rejection-text span {
+            display: inline-block;
+            transition: transform 0.1s;
+        }
+
+        .rejection-text span.wave-letter {
+            animation: vibrate 0.4s linear;
+        }
+
+        @keyframes vibrate {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            10%  { transform: translate(-2px, -3px) rotate(-3deg); }
+            20%  { transform: translate(3px, 2px) rotate(3deg); }
+            30%  { transform: translate(-3px, 1px) rotate(-2deg); }
+            40%  { transform: translate(2px, -2px) rotate(2deg); }
+            50%  { transform: translate(-1px, 3px) rotate(-1deg); }
+            60%  { transform: translate(3px, -1px) rotate(3deg); }
+            70%  { transform: translate(-2px, 2px) rotate(-3deg); }
+            80%  { transform: translate(1px, -3px) rotate(1deg); }
+            90%  { transform: translate(-3px, -1px) rotate(-2deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-15px) rotate(-5deg); }
+            40% { transform: translateX(15px) rotate(5deg); }
+            60% { transform: translateX(-15px) rotate(-5deg); }
+            80% { transform: translateX(15px) rotate(5deg); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Particles Layer */
+        #particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .particle {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+        /* Responsive Mobile Tweaks */
+        @media (max-width: 768px) {
+            .rejection-text {
+                font-size: 2.2rem;
+                margin-bottom: 30px;
+            }
+            button {
+                padding: 10px 25px;
+                font-size: 1rem;
+            }
+            .controls-overlay {
+                bottom: 8%;
+            }
+            .glass-card h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="particles"></div>
+
+    <div id="game-container">
+
+        <!-- SCENE 0 (Start Screen) -->
+        <div id="scene0" class="scene">
+            <img class="bg-full" src="frame0.webp" alt="Start Background" onerror="this.style.display='none'">
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; display: flex; justify-content: center; align-items: center; width: 100%;">
+                <div class="glass-card">
+                    <h1>Come on lets go for a night walk 🌙</h1>
+                    <p style="font-size: 1.1rem; font-style: italic; margin-bottom: 40px; color: #e0d4ff;"></p>
+                    <button onclick="startJourney(event)">Start Journey</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SCENE 1 -->
+        <div id="scene1" class="scene floating" onclick="nextScene('scene2')">
+            <div class="image-wrapper">
+                <img src="frame1.webp" alt="Scene 1">
+            </div>
+            <div class="tap-indicator">Tap anywhere to continue...</div>
+        </div>
+
+        <!-- SCENE 2 -->
+        <div id="scene2" class="scene floating" onclick="nextScene('scene2_1')">
+            <div class="image-wrapper">
+                <img src="frame2.webp" alt="Scene 2">
+            </div>
+            <div class="tap-indicator">Tap anywhere to continue...</div>
+        </div>
+
+        <!-- SCENE 2.1 -->
+        <div id="scene2_1" class="scene floating" onclick="advanceFromScene2_1()">
+            <div class="image-wrapper">
+                <img src="frame2.1.webp" alt="Scene 2.1" onerror="this.src='frame2.webp'">
+                <div style="position: absolute; top: 80%; left: 50%; transform: translate(-50%, -50%); width: 100%; z-index: 10;">
+                    <div id="sinhalaText"></div>
+                </div>
+            </div>
+            <div id="tapIndicator2_1" class="tap-indicator">Tap anywhere to continue...</div>
+        </div>
+
+        <!-- SCENE 3 -->
+        <div id="scene3" class="scene floating">
+            <div class="image-wrapper">
+                <img src="frame3.webp" alt="Scene 3">
+            </div>
+            <div class="controls-overlay">
+                <button onclick="nextScene('scene4a')">YES</button>
+                <button onclick="nextScene('scene4b')">NO</button>
+            </div>
+        </div>
+
+        <!-- SCENE 4A (YES) -->
+        <div id="scene4a" class="scene">
+            <div class="image-wrapper">
+                <img src="frame4.webp" alt="Scene 4A">
+                <div class="letter-clickable-area" onclick="interactLetter()">
+                    <div class="pulse-ring"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENE 4B (NO) -->
+        <div id="scene4b" class="scene floating">
+            <div class="image-wrapper">
+                <img src="frame5.webp" alt="Scene 4B">
+            </div>
+            <div class="rejection-text" id="rejection-text" onclick="triggerWave()">MOODA UUUURA 🐷</div>
+            <div class="controls-overlay">
+                <button onclick="nextScene('scene3')">Try Again</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Preload images to prevent fast pop-in issues
+        const images = ['frame0.webp', 'frame1.webp', 'frame2.webp', 'frame2.1.webp', 'frame3.webp', 'frame4.webp', 'frame5.webp'];
+        let loadedCount = 0;
+        
+        images.forEach(img => {
+            const tempImg = new Image();
+            tempImg.onload = checkLoad;
+            tempImg.onerror = checkLoad; // Proceed even if an image fails
+            tempImg.src = img;
+        });
+
+        function checkLoad() {
+            loadedCount++;
+            if(loadedCount === images.length) {
+                // Wait briefly to ensure CSS is ready, then show Start Screen
+                setTimeout(() => {
+                    document.getElementById('scene0').classList.add('active');
+                }, 500);
+            }
+        }
+
+        // Scene logic
+        function nextScene(sceneId) {
+            // Hide all scenes
+            document.querySelectorAll('.scene').forEach(scene => {
+                scene.classList.remove('active');
+                
+                // Hide tap indicators
+                const indicator = scene.querySelector('.tap-indicator');
+                if(indicator) indicator.style.opacity = "0";
+            });
+            
+            // Show target scene
+            const target = document.getElementById(sceneId);
+            target.classList.add('active');
+            
+            // Show tap indicator after a delay for interactive scenes
+            if(['scene1', 'scene2'].includes(sceneId)) {
+                setTimeout(() => {
+                    const indicator = target.querySelector('.tap-indicator');
+                    if(indicator && target.classList.contains('active')) {
+                        indicator.style.opacity = "1";
+                    }
+                }, 2000);
+            }
+
+            if (sceneId === 'scene4b') {
+                setTimeout(() => {
+                    const text = target.querySelector('.rejection-text');
+                    const imgWrap = target.querySelector('.image-wrapper');
+                    if (text) text.classList.add('shake');
+                    if (imgWrap) imgWrap.classList.add('shake');
+                    setTimeout(() => {
+                        if (text) text.classList.remove('shake');
+                        if (imgWrap) imgWrap.classList.remove('shake');
+                    }, 500);
+                }, 100);
+            } else if (sceneId === 'scene2_1') {
+                // Trigger typing effect for Sinhala text
+                document.getElementById('sinhalaText').innerHTML = "";
+                document.getElementById('tapIndicator2_1').style.opacity = "0";
+                sinhalaIndex = 0;
+                typingDone = false;
+                setTimeout(typeEffect, 1500); // wait for scene to fade in
+            }
+        }
+
+        // Triggered by Start Journey button
+        function startJourney(event) {
+            if(event) event.stopPropagation();
+            nextScene('scene1');
+        }
+
+        // Letter Interaction
+        function interactLetter() {
+            const scene = document.getElementById('scene4a');
+            scene.classList.add('zoom-in-active');
+            
+            setTimeout(() => {
+                window.location.href = 'story.html';
+            }, 1500);
+        }
+
+        // Sinhala Typing Effect
+        const sinhalaTextStr = "දන්නවද සඳ නුඹ තමා මම දැක්ක ලස්සනම ලඳ";
+        let sinhalaIndex = 0;
+        let typingDone = false;
+
+        function typeEffect() {
+            const container = document.getElementById("sinhalaText");
+            // Check if we navigated away before finishing
+            if(!document.getElementById('scene2_1').classList.contains('active')) return;
+            
+            if (sinhalaIndex < sinhalaTextStr.length) {
+                container.innerHTML += sinhalaTextStr[sinhalaIndex];
+                sinhalaIndex++;
+                setTimeout(typeEffect, 120); // speed of appearance
+            } else {
+                typingDone = true;
+                // Show tap indicator
+                setTimeout(() => {
+                    const ind = document.getElementById('tapIndicator2_1');
+                    if(ind && document.getElementById('scene2_1').classList.contains('active')) {
+                        ind.style.opacity = "1";
+                    }
+                }, 1000);
+            }
+        }
+
+        function advanceFromScene2_1() {
+            if (typingDone) {
+                nextScene('scene3');
+            } else {
+                // If user taps while typing, instantly finish typing
+                sinhalaIndex = sinhalaTextStr.length;
+                document.getElementById("sinhalaText").innerHTML = sinhalaTextStr;
+                typingDone = true;
+                setTimeout(() => {
+                    document.getElementById('tapIndicator2_1').style.opacity = "1";
+                }, 500);
+            }
+        }
+
+        // Particles System
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 40; // Adjusted for mobile performance
+
+            for (let i = 0; i < particleCount; i++) {
+                let particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                let size = Math.random() * 4 + 2; 
+                let left = Math.random() * 100;
+                let duration = Math.random() * 6 + 4; 
+                let delay = Math.random() * 5;
+                
+                let colorType = Math.random();
+                if (colorType > 0.6) {
+                    particle.style.background = 'rgba(180, 200, 255, 0.9)';
+                    particle.style.boxShadow = '0 0 8px rgba(180, 200, 255, 0.9)';
+                } else if (colorType > 0.3) {
+                    particle.style.background = 'rgba(220, 180, 255, 0.9)';
+                    particle.style.boxShadow = '0 0 8px rgba(220, 180, 255, 0.9)';
+                } else {
+                    particle.style.background = 'rgba(255, 255, 255, 0.9)';
+                    particle.style.boxShadow = '0 0 8px rgba(255, 255, 255, 0.9)';
+                }
+
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = left + '%';
+                particle.style.animationDuration = duration + 's';
+                particle.style.animationDelay = delay + 's';
+
+                container.appendChild(particle);
+            }
+        }
+
+        createParticles();
+        // --- VIBRATE TEXT EFFECT FOR REJECTION SCREEN ---
+        (function() {
+            const rejectionEl = document.getElementById('rejection-text');
+            if (!rejectionEl) return;
+            const originalText = rejectionEl.textContent;
+            // Array.from() properly handles emoji characters
+            rejectionEl.innerHTML = Array.from(originalText).map(ch => {
+                if (ch === ' ') return '<span>&nbsp;</span>';
+                return `<span>${ch}</span>`;
+            }).join('');
+        })();
+
+        function triggerWave() {
+            const spans = document.querySelectorAll('#rejection-text span');
+            // All letters vibrate at once
+            spans.forEach(span => {
+                span.classList.remove('wave-letter');
+                void span.offsetWidth;
+                span.classList.add('wave-letter');
+            });
+            // Clean up after animation
+            setTimeout(() => {
+                spans.forEach(span => span.classList.remove('wave-letter'));
+            }, 500);
+        }
+    </script>
+</body>
+</html>
